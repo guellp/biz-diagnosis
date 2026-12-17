@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>경영·상권 통합진단 Pro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .print-only { display: none; }
+    @page { size: A4 portrait; margin: 7mm; }
+    @media print {
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      body { background: #ffffff !important; font-size: 10px !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      header { position: static !important; box-shadow: none !important; border-bottom: 1px solid #cbd5e1 !important; }
+      header > div { padding: 4px 0 !important; }
+      main { padding: 4px 0 !important; max-width: 100% !important; }
+      main.space-y-5 > * + * { margin-top: 6px !important; }
+      .print-kpi-grid { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; }
+      .print-kpi-grid > div { padding: 7px 9px !important; border-radius: 12px !important; box-shadow: none !important; }
+      .print-card { padding: 8px 10px !important; border-radius: 12px !important; box-shadow: none !important; break-inside: avoid; page-break-inside: avoid; }
+      .print-charts-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px !important; }
+      .print-chart-box { height: 110px !important; overflow: hidden !important; }
+      .print-chart-box canvas { max-height: 110px !important; width: 100% !important; }
+      table th, table td { padding: 3px 5px !important; font-size: 9px !important; }
+      input, select { border: none !important; background: transparent !important; padding: 0 !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#f4f7fb] text-slate-800 antialiased">
+  <!-- Header -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white flex items-center justify-center font-extrabold text-sm shadow-md shadow-indigo-200">
+          BD
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">경영·상권 통합진단 Pro</h1>
+            <span id="sbizSyncBadge" class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-50 text-indigo-700">
+              상권레이더 연동 대기
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500">부가세과세표준 4개년 × 기대출 구조 × 상권레이더 실시간 교차 분석</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <button id="loadSampleBtn" type="button" class="px-3.5 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200/70 rounded-full transition">
+          ✨ 샘플 데이터 채우기
+        </button>
+        <button id="printBtn" type="button" class="px-3.5 py-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/70 rounded-full transition">
+          🖨️ A4 진단 리포트 인쇄
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-40 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- 4 KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 print-kpi-grid">
+      <div class="bg-gradient-to-br from-blue-500 to-indigo-600 text-white rounded-3xl p-4 shadow-md shadow-blue-200/60">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20">상권 대비 전투력</span>
+          <span>⚔️</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiPower" class="text-2xl sm:text-3xl font-black">-</span>
+          <span class="text-xs text-blue-100">vs 상권평균</span>
+        </div>
+        <p id="kpiPowerSub" class="mt-1 text-[11px] text-blue-100/90">상권 조회 후 비교됩니다</p>
+      </div>
+
+      <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-3xl p-4 shadow-md shadow-emerald-200/60">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20">당해 연환산 매출</span>
+          <span>📈</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiAnnualSales" class="text-2xl sm:text-3xl font-black">-</span>
+          <span class="text-xs text-emerald-100">만 원/년</span>
+        </div>
+        <p id="kpiSalesTrend" class="mt-1 text-[11px] text-emerald-100/90">4개년 매출 추세 대기</p>
+      </div>
+
+      <div class="bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-3xl p-4 shadow-md shadow-amber-200/60">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20">총 기대출 · 평균금리</span>
+          <span>🏦</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiTotalDebt" class="text-2xl sm:text-3xl font-black">-</span>
+          <span class="text-xs text-amber-100">만 원</span>
+        </div>
+        <p id="kpiDebtMeta" class="mt-1 text-[11px] text-amber-100/90">가중평균 금리 -</p>
+      </div>
+
+      <div class="bg-gradient-to-br from-slate-800 to-slate-900 text-white rounded-3xl p-4 shadow-md shadow-slate-300/60">
+        <div class="flex items-center justify-between">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20">실질 월 현금흐름</span>
+          <span>💵</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="kpiNetCash" class="text-2xl sm:text-3xl font-black">-</span>
+          <span class="text-xs text-slate-300">만 원/월</span>
+        </div>
+        <p id="kpiNetCashSub" class="mt-1 text-[11px] text-slate-300">영업이익 - 대출 원리금</p>
+      </div>
+    </section>
+
+    <!-- Input Grid: Left (Sbiz + VAT 4yr) & Right (Debt + Cost) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left Column -->
+      <div class="lg:col-span-6 space-y-5">
+        <!-- 1. 상권레이더 실시간 연동 -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-3 print-card">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700">1. 상권레이더 Pro 연동</span>
+              <h2 class="text-sm font-extrabold text-slate-900 mt-1">사업장 위치 & 업태 기준 조회</h2>
+            </div>
+            <span id="sbizAreaLabel" class="text-xs font-semibold text-slate-500">미조회</span>
+          </div>
+
+          <form id="sbizFetchForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 no-print">
+            <input id="regionQueryInput" type="text" value="강남역" placeholder="예: 강남역, 성수동, 부산 서면" class="sm:col-span-5 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <select id="lclsSelect" class="sm:col-span-4 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="I2" selected>🍽️ 음식 (외식/카페)</option>
+              <option value="G2">🛍️ 소매 (편의점/마트)</option>
+              <option value="S2">✂️ 수리·개인서비스</option>
+              <option value="P1">📚 교육</option>
+              <option value="Q1">🏥 보건의료</option>
+              <option value="C">🏭 제조업 (생산·OEM·가공)</option>
+              <option value="F">🏗️ 건설업 (종합·전문·인테리어)</option>
+            </select>
+            <button type="submit" class="sm:col-span-3 px-3 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition whitespace-nowrap">
+              📡 상권 불러오기
+            </button>
+          </form>
+
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="bg-slate-50 rounded-2xl p-2.5">
+              <span class="text-[10px] text-slate-400 block">반경 500m 경쟁점</span>
+              <strong id="sbizCompCount" class="text-slate-900 font-extrabold">-</strong>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-2.5">
+              <span class="text-[10px] text-slate-400 block">배후 법정동 인구</span>
+              <strong id="sbizPopCount" class="text-slate-900 font-extrabold">-</strong>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-2.5">
+              <span class="text-[10px] text-slate-400 block">공정위 월평균 매출</span>
+              <strong id="sbizFtcRev" class="text-indigo-700 font-extrabold">-</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 부가세과세표준증명원 4개년 입력 -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-3 print-card">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">2. 부가가치세 과세표준증명원</span>
+              <h2 class="text-sm font-extrabold text-slate-900 mt-1">당해연도 포함 4개년 매출 (단위: 만 원)</h2>
+            </div>
+            <div class="flex items-center gap-1.5 text-xs">
+              <label for="currentMonths" class="text-slate-500">당해 경과</label>
+              <select id="currentMonths" class="px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-800">
+                <option value="3">3개월</option>
+                <option value="6">6개월</option>
+                <option value="9">9개월</option>
+                <option value="10">10개월</option>
+                <option value="11" selected>11개월</option>
+                <option value="12">12개월</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500 block mb-1">2023년 합계</label>
+              <input id="vatY1" type="number" min="0" value="24000" class="vat-input w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500 block mb-1">2024년 합계</label>
+              <input id="vatY2" type="number" min="0" value="27500" class="vat-input w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500 block mb-1">2025년 합계</label>
+              <input id="vatY3" type="number" min="0" value="31200" class="vat-input w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-emerald-700 block mb-1">2026년(당해 누적)</label>
+              <input id="vatY4" type="number" min="0" value="29700" class="vat-input w-full px-3 py-2 text-xs font-bold bg-emerald-50/50 border border-emerald-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+          <p id="vatSummaryLine" class="text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2">
+            연환산 월평균 매출 및 4개년 성장률을 계산 중입니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div class="lg:col-span-6 space-y-5">
+        <!-- 3. 기대출 상세 내역 (금융사 × 대출종류 × 금리) -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-3 print-card">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700">3. 기대출 상세 구조</span>
+              <h2 class="text-sm font-extrabold text-slate-900 mt-1">금융사·대출종류별 잔액 및 금리 (금리 미입력 시 표준금리 자동 적용)</h2>
+            </div>
+            <button id="addDebtRowBtn" type="button" class="no-print px-3 py-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-full transition whitespace-nowrap">
+              + 대출 추가
+            </button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="py-2 px-2.5 font-semibold whitespace-nowrap">금융사 업권</th>
+                  <th class="py-2 px-2.5 font-semibold whitespace-nowrap">대출 종류</th>
+                  <th class="py-2 px-2.5 font-semibold whitespace-nowrap">잔액(만 원)</th>
+                  <th class="py-2 px-2.5 font-semibold whitespace-nowrap">금리(%)</th>
+                  <th class="py-2 px-2.5 font-semibold whitespace-nowrap">상환방식</th>
+                  <th class="py-2 px-2 font-semibold no-print"></th>
+                </tr>
+              </thead>
+              <tbody id="debtTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="bg-slate-50 rounded-2xl p-2.5">
+              <span class="text-[10px] text-slate-400 block">추정 월 이자</span>
+              <strong id="debtMonthlyInterest" class="text-slate-900 font-extrabold">-</strong>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-2.5">
+              <span class="text-[10px] text-slate-400 block">월 원리금 합계</span>
+              <strong id="debtMonthlyPayment" class="text-rose-600 font-extrabold">-</strong>
+            </div>
+            <div class="bg-slate-50 rounded-2xl p-2.5">
+              <span class="text-[10px] text-slate-400 block">고금리(8%↑) 비중</span>
+              <strong id="debtHighRateShare" class="text-amber-700 font-extrabold">-</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. 영업 비용 가정 (실질 현금흐름 산출용) -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-3 print-card">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">4. 월 비용 구조 (실질 현금흐름 추정)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500 block mb-1">원가율 (%)</label>
+              <input id="costCogsPct" type="number" min="5" max="90" value="35" class="cost-input w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500 block mb-1">임대료+관리비 (만 원)</label>
+              <input id="costRent" type="number" min="0" value="350" class="cost-input w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-slate-500 block mb-1">인건비+기타 (만 원)</label>
+              <input id="costLaborOther" type="number" min="0" value="750" class="cost-input w-full px-3 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Integrated Diagnosis & Prescription Simulator -->
+    <section class="bg-white rounded-3xl border border-slate-200/80 p-4 sm:p-5 shadow-sm space-y-4 print-card">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700">🚨 통합 경영·여신 진단</span>
+            <span id="diagStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">진단 중</span>
+          </div>
+          <p id="diagHeadline" class="text-xs sm:text-sm font-semibold text-slate-800 mt-1.5 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- Red Flags & Policy Fund Fit -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <div class="rounded-2xl border border-rose-200/80 bg-rose-50/40 p-3.5 space-y-2">
+          <h3 class="text-xs font-extrabold text-rose-800">🚩 이상징후(Red Flag) & 리스크 점검</h3>
+          <ul id="redFlagList" class="text-xs text-slate-700 space-y-1.5 list-disc list-inside"></ul>
+        </div>
+        <div class="rounded-2xl border border-emerald-200/80 bg-emerald-50/40 p-3.5 space-y-2">
+          <h3 class="text-xs font-extrabold text-emerald-800">💊 컨설팅 처방전 (Before → After 시뮬레이터)</h3>
+          <div class="space-y-1.5 text-xs no-print">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="rxRefinance" type="checkbox" checked class="rounded accent-emerald-600" />
+              <span>고금리(8%↑) 부채 → 정책자금(연 3.8%, 5년 분할) 대환</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="rxSalesBoost" type="checkbox" class="rounded accent-emerald-600" />
+              <span>객단가·배달 개선으로 월 매출 +10% 증대</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="rxCostCut" type="checkbox" class="rounded accent-emerald-600" />
+              <span>원가율·고정비 효율화 (-3%p 원가 절감)</span>
+            </label>
+          </div>
+          <p id="rxResultText" class="text-xs font-bold text-emerald-900 bg-white/80 rounded-xl p-2.5 border border-emerald-200/60"></p>
+        </div>
+      </div>
+
+      <!-- 3 Charts -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 print-charts-grid">
+        <div class="border border-slate-100 rounded-2xl p-3 bg-slate-50/60">
+          <h3 class="text-xs font-bold text-slate-700 mb-2">4개년 연매출 추이 vs 상권 평균</h3>
+          <div class="relative h-44 print-chart-box"><canvas id="salesChart"></canvas></div>
+        </div>
+        <div class="border border-slate-100 rounded-2xl p-3 bg-slate-50/60">
+          <h3 class="text-xs font-bold text-slate-700 mb-2">부채 등급별 구성 (질적 분석)</h3>
+          <div class="relative h-44 print-chart-box"><canvas id="debtQualityChart"></canvas></div>
+        </div>
+        <div class="border border-slate-100 rounded-2xl p-3 bg-slate-50/60">
+          <h3 class="text-xs font-bold text-slate-700 mb-2">처방 전(Before) vs 후(After) 월 현금흐름</h3>
+          <div class="relative h-44 print-chart-box"><canvas id="rxCashChart"></canvas></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // 업권 × 대출종류별 표준 금리 테이블 (금리 미입력 시 자동 추정)
+    const DEFAULT_RATE_MAP = {
+      policy: { policy: 3.5, guarantee: 3.8, collateral: 3.5, credit: 4.2 },
+      tier1:  { policy: 3.8, guarantee: 4.2, collateral: 4.5, credit: 6.2 },
+      tier2:  { policy: 5.5, guarantee: 6.5, collateral: 7.2, credit: 13.5 },
+      card:   { policy: 8.0, guarantee: 9.0, collateral: 10.0, credit: 16.5 }
+    };
+
+    const TIER_LABELS = {
+      policy: '정책/보증기관',
+      tier1: '1금융(시중은행)',
+      tier2: '2금융(저축/캐피탈)',
+      card: '카드론/대부/기타'
+    };
+
+    const KIND_LABELS = {
+      policy: '정책자금',
+      guarantee: '보증서대출',
+      collateral: '부동산담보',
+      credit: '일반신용'
+    };
+
+    const REPAY_LABELS = {
+      amort5: '원리금균등(5년)',
+      amort3: '원리금균등(3년)',
+      bullet: '만기일시(이자만)'
+    };
+
+    const INDUSTRY_BENCHMARKS = {
+      I2: { label: '음식(외식/카페)', isB2B: false, defaultCogs: 35, benchMonthlyRev: 1348, policyNote: '소진공 정책자금 · 지역신보 보증' },
+      G2: { label: '소매(편의점/마트)', isB2B: false, defaultCogs: 65, benchMonthlyRev: 3200, policyNote: '소진공 정책자금 · 지역신보 보증' },
+      S2: { label: '수리·개인서비스', isB2B: false, defaultCogs: 25, benchMonthlyRev: 1500, policyNote: '소진공 · 지역신보 운전자금' },
+      P1: { label: '교육', isB2B: false, defaultCogs: 20, benchMonthlyRev: 1800, policyNote: '소진공 · 신보 서비스업 특례' },
+      Q1: { label: '보건의료', isB2B: false, defaultCogs: 30, benchMonthlyRev: 4500, policyNote: '1금융 전문직 · 신보 시설자금' },
+      C:  { label: '제조업(생산·OEM)', isB2B: true, defaultCogs: 62, benchMonthlyRev: 8500, policyNote: '중진공 시설·운전자금 · 기보 · 신보' },
+      F:  { label: '건설업(종합·전문·시공)', isB2B: true, defaultCogs: 72, benchMonthlyRev: 7000, policyNote: '신보 운전자금 · 건설공제조합 · 매출채권팩토링' }
+    };
+
+    const state = {
+      lclsCd: 'I2',
+      sbiz: { area: '서울 강남구 역삼동', count: 0, pop: 0, ftcMonthlyRev: 1348, isB2B: false },
+      debts: [
+        { tier: 'policy', kind: 'guarantee', balance: 5000, rate: 3.8, repay: 'amort5' },
+        { tier: 'tier1', kind: 'credit', balance: 4000, rate: 6.4, repay: 'amort5' },
+        { tier: 'tier2', kind: 'credit', balance: 4500, rate: 13.8, repay: 'amort3' },
+        { tier: 'card', kind: 'credit', balance: 1500, rate: 16.5, repay: 'amort3' }
+      ]
+    };
+
+    let salesChart, debtQualityChart, rxCashChart;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+
+    function calcMonthlyPayment(balanceMan, annualRatePct, repayType) {
+      if (balanceMan <= 0) return { interest: 0, total: 0 };
+      const r = (annualRatePct / 100) / 12;
+      const interest = balanceMan * r;
+      if (repayType === 'bullet' || r === 0) {
+        return { interest, total: interest };
+      }
+      const n = repayType === 'amort3' ? 36 : 60;
+      const pmt = balanceMan * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+      return { interest, total: pmt };
+    }
+
+    function renderDebtRows() {
+      const tbody = document.getElementById('debtTableBody');
+      tbody.innerHTML = state.debts.map((d, idx) => {
+        const autoRate = DEFAULT_RATE_MAP[d.tier]?.[d.kind] ?? 7.0;
+        const rateVal = d.rate !== null && d.rate !== '' ? d.rate : '';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-1.5 px-2">
+              <select data-idx="${idx}" data-field="tier" class="debt-field w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                ${Object.entries(TIER_LABELS).map(([k, v]) => `<option value="${k}" ${d.tier === k ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-2">
+              <select data-idx="${idx}" data-field="kind" class="debt-field w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                ${Object.entries(KIND_LABELS).map(([k, v]) => `<option value="${k}" ${d.kind === k ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-2">
+              <input data-idx="${idx}" data-field="balance" type="number" min="0" value="${d.balance}" class="debt-field w-24 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-right" />
+            </td>
+            <td class="py-1.5 px-2">
+              <input data-idx="${idx}" data-field="rate" type="number" step="0.1" min="0" max="30" placeholder="${autoRate}" value="${rateVal}" class="debt-field w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-right" />
+            </td>
+            <td class="py-1.5 px-2">
+              <select data-idx="${idx}" data-field="repay" class="debt-field w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                ${Object.entries(REPAY_LABELS).map(([k, v]) => `<option value="${k}" ${d.repay === k ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-2 text-center no-print">
+              <button type="button" data-del="${idx}" class="del-debt text-slate-400 hover:text-rose-600 font-bold">✕</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.debt-field').forEach((el) => {
+        el.addEventListener('change', (e) => {
+          const i = Number(e.target.dataset.idx);
+          const f = e.target.dataset.field;
+          let v = e.target.value;
+          if (f === 'balance') v = Math.max(0, Number(v || 0));
+          else if (f === 'rate') v = v === '' ? '' : Math.max(0, Number(v));
+          state.debts[i][f] = v;
+          recalculateAll();
+        });
+      });
+      tbody.querySelectorAll('.del-debt').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          const i = Number(e.target.dataset.del);
+          state.debts.splice(i, 1);
+          renderDebtRows();
+          recalculateAll();
+        });
+      });
+    }
+
+    function initCharts() {
+      salesChart = new Chart(document.getElementById('salesChart'), {
+        type: 'bar',
+        data: {
+          labels: ['2023', '2024', '2025', '2026(연환산)'],
+          datasets: [
+            { label: '연매출(만 원)', data: [0, 0, 0, 0], backgroundColor: ['#94a3b8', '#64748b', '#4f46e5', '#10b981'], borderRadius: 6 },
+            { label: '상권 평균(연환산)', data: [0, 0, 0, 0], type: 'line', borderColor: '#f59e0b', borderDash: [5, 5], tension: 0 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+      });
+
+      debtQualityChart = new Chart(document.getElementById('debtQualityChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['1등급(우량/정책)', '2등급(1금융)', '3등급(고금리 주의)'],
+          datasets: [{ data: [0, 0, 0], backgroundColor: ['#10b981', '#3b82f6', '#ef4444'], borderWidth: 0 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+      });
+
+      rxCashChart = new Chart(document.getElementById('rxCashChart'), {
+        type: 'bar',
+        data: {
+          labels: ['처방 전(현재)', '처방 후(개선)'],
+          datasets: [{ label: '실질 월 현금흐름(만 원)', data: [0, 0], backgroundColor: ['#ef4444', '#10b981'], borderRadius: 8 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function recalculateAll() {
+      const y1 = Number(document.getElementById('vatY1').value || 0);
+      const y2 = Number(document.getElementById('vatY2').value || 0);
+      const y3 = Number(document.getElementById('vatY3').value || 0);
+      const y4Raw = Number(document.getElementById('vatY4').value || 0);
+      const months = Math.max(1, Number(document.getElementById('currentMonths').value || 12));
+      const y4Annual = Math.round((y4Raw / months) * 12);
+      const myMonthlySales = Math.round(y4Annual / 12);
+
+      const growthPct = y3 > 0 ? Math.round(((y4Annual - y3) / y3) * 100) : 0;
+      document.getElementById('kpiAnnualSales').textContent = y4Annual.toLocaleString();
+      document.getElementById('kpiSalesTrend').textContent = `전년 대비 ${growthPct >= 0 ? '+' : ''}${growthPct}% · 월평균 ${myMonthlySales.toLocaleString()}만 원`;
+      document.getElementById('vatSummaryLine').textContent =
+        `당해 ${months}개월 누적 ${y4Raw.toLocaleString()}만 원 → 연환산 ${y4Annual.toLocaleString()}만 원 (월평균 ${myMonthlySales.toLocaleString()}만 원, 전년 대비 ${growthPct >= 0 ? '+' : ''}${growthPct}%)`;
+
+      // 상권 / 업종 벤치마크 비교 전투력
+      const bench = INDUSTRY_BENCHMARKS[state.lclsCd] || INDUSTRY_BENCHMARKS.I2;
+      const ftcMon = state.sbiz.ftcMonthlyRev || 0;
+      if (ftcMon > 0 && myMonthlySales > 0) {
+        const diffPct = Math.round(((myMonthlySales - ftcMon) / ftcMon) * 100);
+        document.getElementById('kpiPower').textContent = `${diffPct >= 0 ? '+' : ''}${diffPct}%`;
+        document.getElementById('kpiPowerSub').textContent = `${bench.isB2B ? '업종 표준' : '상권평균'} ${ftcMon.toLocaleString()}만 원 대비`;
+      } else {
+        document.getElementById('kpiPower').textContent = '-';
+      }
+
+      // 부채 계산
+      let totalDebt = 0;
+      let weightedRateSum = 0;
+      let totalInterest = 0;
+      let totalPayment = 0;
+      let highRateDebt = 0;
+      let tierBuckets = [0, 0, 0]; // 우량, 표준, 고금리
+
+      state.debts.forEach((d) => {
+        const bal = Number(d.balance || 0);
+        const effRate = d.rate !== '' && d.rate !== null ? Number(d.rate) : (DEFAULT_RATE_MAP[d.tier]?.[d.kind] ?? 7.0);
+        const pmt = calcMonthlyPayment(bal, effRate, d.repay);
+        totalDebt += bal;
+        weightedRateSum += bal * effRate;
+        totalInterest += pmt.interest;
+        totalPayment += pmt.total;
+        if (effRate >= 8.0) highRateDebt += bal;
+
+        if (d.tier === 'policy' || effRate < 5.0) tierBuckets[0] += bal;
+        else if (effRate < 8.0) tierBuckets[1] += bal;
+        else tierBuckets[2] += bal;
+      });
+
+      const avgRate = totalDebt > 0 ? (weightedRateSum / totalDebt) : 0;
+      const highShare = totalDebt > 0 ? Math.round((highRateDebt / totalDebt) * 100) : 0;
+      const debtToSalesPct = y4Annual > 0 ? Math.round((totalDebt / y4Annual) * 100) : 0;
+
+      document.getElementById('kpiTotalDebt').textContent = totalDebt.toLocaleString();
+      document.getElementById('kpiDebtMeta').textContent = `가중평균 연 ${avgRate.toFixed(2)}% · 연매출 대비 ${debtToSalesPct}%`;
+      document.getElementById('debtMonthlyInterest').textContent = `${Math.round(totalInterest).toLocaleString()}만 원`;
+      document.getElementById('debtMonthlyPayment').textContent = `${Math.round(totalPayment).toLocaleString()}만 원`;
+      document.getElementById('debtHighRateShare').textContent = `${highShare}% (${highRateDebt.toLocaleString()}만)`;
+
+      // 영업이익 & 실질 현금흐름
+      const cogsPct = Number(document.getElementById('costCogsPct').value || 35);
+      const rent = Number(document.getElementById('costRent').value || 0);
+      const laborOther = Number(document.getElementById('costLaborOther').value || 0);
+      const opProfit = Math.round(myMonthlySales * (1 - cogsPct / 100) - rent - laborOther);
+      const netCash = Math.round(opProfit - totalPayment);
+
+      const netEl = document.getElementById('kpiNetCash');
+      netEl.textContent = `${netCash >= 0 ? '+' : ''}${netCash.toLocaleString()}`;
+      netEl.className = `text-2xl sm:text-3xl font-black ${netCash >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('kpiNetCashSub').textContent = `영업이익 ${opProfit.toLocaleString()}만 - 원리금 ${Math.round(totalPayment).toLocaleString()}만`;
+
+      // 처방전 시뮬레이션
+      const rxRefi = document.getElementById('rxRefinance').checked;
+      const rxBoost = document.getElementById('rxSalesBoost').checked;
+      const rxCut = document.getElementById('rxCostCut').checked;
+
+      let afterPayment = 0;
+      state.debts.forEach((d) => {
+        const bal = Number(d.balance || 0);
+        const effRate = d.rate !== '' && d.rate !== null ? Number(d.rate) : (DEFAULT_RATE_MAP[d.tier]?.[d.kind] ?? 7.0);
+        if (rxRefi && effRate >= 8.0) {
+          afterPayment += calcMonthlyPayment(bal, 3.8, 'amort5').total;
+        } else {
+          afterPayment += calcMonthlyPayment(bal, effRate, d.repay).total;
+        }
+      });
+      const afterSales = rxBoost ? Math.round(myMonthlySales * 1.1) : myMonthlySales;
+      const afterCogs = rxCut ? Math.max(5, cogsPct - 3) : cogsPct;
+      const afterOpProfit = Math.round(afterSales * (1 - afterCogs / 100) - rent - laborOther);
+      const afterNetCash = Math.round(afterOpProfit - afterPayment);
+      const improveMonthly = afterNetCash - netCash;
+
+      document.getElementById('rxResultText').textContent =
+        `처방 적용 시 월 현금흐름: ${netCash.toLocaleString()}만 → ${afterNetCash >= 0 ? '+' : ''}${afterNetCash.toLocaleString()}만 원 (매달 +${improveMonthly.toLocaleString()}만 원 / 연 +${(improveMonthly * 12).toLocaleString()}만 원 개선)`;
+
+      // Red Flags & 진단 헤드라인
+      const flags = [];
+      if (opProfit > 0 && netCash < 0) flags.push(`흑자 도산 주의: 장사 영업이익(+${opProfit.toLocaleString()}만)보다 대출 원리금(${Math.round(totalPayment).toLocaleString()}만)이 더 많습니다.`);
+      if (highShare >= 30) flags.push(`고금리 부채 과다: 연 8% 이상 고금리 대출 비중이 ${highShare}%입니다. 정책자금 대환 최우선 대상입니다.`);
+      if (debtToSalesPct >= 60) flags.push(`매출 대비 부채 과다(${debtToSalesPct}%): 추가 신용대출 한도가 제한될 수 있어 보증기관(신보/소진공) 상담이 필요합니다.`);
+      if (growthPct < 0) flags.push(`매출 역성장(${growthPct}%): ${bench.isB2B ? '수주·거래처 이탈 여부 및 단가 하락' : '상권 내 경쟁 심화 또는 객단가 하락'}을 점검하세요.`);
+      if (state.lclsCd === 'C') flags.push(`제조업 핵심 체크: 부가세 과세표준 외에 원재료·재공품 재고와 설비투자 감가상각 반영이 필요하며, 추천 조달처는 [${bench.policyNote}]입니다.`);
+      if (state.lclsCd === 'F') flags.push(`건설업 핵심 체크: 기성금 미수(외상매출) 시차로 흑자 도산 위험이 커 단기 현금버퍼 점검이 필수이며, 추천 조달처는 [${bench.policyNote}]입니다.`);
+      if (flags.length === 0) flags.push(`현재 매출 성장세, 부채 비율, 실질 현금흐름이 전반적으로 양호합니다. (추천 여신: ${bench.policyNote})`);
+
+      document.getElementById('redFlagList').innerHTML = flags.map((f) => `<li>${f}</li>`).join('');
+
+      const statusBadge = document.getElementById('diagStatusBadge');
+      if (netCash >= 200 && highShare < 30) {
+        statusBadge.textContent = '재무·상권 양호';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+      } else if (netCash >= 0) {
+        statusBadge.textContent = '구조 개선 권장';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+      } else {
+        statusBadge.textContent = '긴급 처방 필요';
+        statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
+      }
+
+      document.getElementById('diagHeadline').textContent =
+        `[${state.sbiz.area}] 연환산 매출 ${y4Annual.toLocaleString()}만 원, 기대출 ${totalDebt.toLocaleString()}만 원(평균 연 ${avgRate.toFixed(2)}%) 기준, 실질 월 현금흐름은 ${netCash >= 0 ? '+' : ''}${netCash.toLocaleString()}만 원입니다.`;
+
+      // 차트 업데이트
+      const ftcAnnual = ftcMon * 12;
+      salesChart.data.datasets[0].data = [y1, y2, y3, y4Annual];
+      salesChart.data.datasets[1].data = [ftcAnnual, ftcAnnual, ftcAnnual, ftcAnnual];
+      salesChart.update();
+
+      debtQualityChart.data.datasets[0].data = tierBuckets;
+      debtQualityChart.update();
+
+      rxCashChart.data.datasets[0].data = [netCash, afterNetCash];
+      rxCashChart.data.datasets[0].backgroundColor = [netCash >= 0 ? '#3b82f6' : '#ef4444', '#10b981'];
+      rxCashChart.update();
+    }
+
+    async function fetchSbizData(query, lclsCd) {
+      state.lclsCd = lclsCd || 'I2';
+      const bench = INDUSTRY_BENCHMARKS[state.lclsCd] || INDUSTRY_BENCHMARKS.I2;
+      const badge = document.getElementById('sbizSyncBadge');
+      badge.textContent = bench.isB2B ? '업종 기준 및 지역 조회 중...' : '상권 데이터 조회 중...';
+      badge.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800';
+
+      try {
+        const geoRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&countrycodes=kr&limit=1&q=${encodeURIComponent(query)}`);
+        const geoList = await geoRes.json();
+        if (!geoList || !geoList.length) throw new Error('지역을 찾을 수 없습니다.');
+        const lat = parseFloat(geoList[0].lat).toFixed(6);
+        const lng = parseFloat(geoList[0].lon).toFixed(6);
+
+        if (bench.isB2B) {
+          const popRes = await fetch(`/api/population?action=population&lat=${lat}&lng=${lng}`);
+          const pop = await popRes.json();
+          const areaName = pop?.areaName || query;
+          const totalPop = pop?.totalPop || 0;
+
+          state.sbiz = { area: areaName, count: 0, pop: totalPop, ftcMonthlyRev: bench.benchMonthlyRev, isB2B: true };
+          document.getElementById('sbizAreaLabel').textContent = `${areaName} · ${bench.label}`;
+          document.getElementById('sbizCompCount').textContent = 'B2B (상권 무관)';
+          document.getElementById('sbizPopCount').textContent = totalPop > 0 ? `${totalPop.toLocaleString()}명` : '집계 없음';
+          document.getElementById('sbizFtcRev').textContent = `${bench.benchMonthlyRev.toLocaleString()}만 (표준)`;
+
+          badge.textContent = `${bench.label} 기준 적용`;
+          badge.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-100 text-indigo-800';
+          recalculateAll();
+          showToast(`${areaName} · ${bench.label} 벤치마크를 적용했습니다.`);
+          return;
+        }
+
+        const [compRes, popRes, ftcRes] = await Promise.all([
+          fetch(`/api/competitors?lat=${lat}&lng=${lng}&radius=500&inds_lcls_cd=${encodeURIComponent(lclsCd)}`),
+          fetch(`/api/population?action=population&lat=${lat}&lng=${lng}`),
+          fetch(`/api/ftc?action=ftc_sales&inds_lcls_cd=${encodeURIComponent(lclsCd)}&region=${encodeURIComponent(query.slice(0, 2) === '부산' ? '부산' : '서울')}`)
+        ]);
+        const comp = await compRes.json();
+        const pop = await popRes.json();
+        const ftc = await ftcRes.json();
+
+        const areaName = pop?.areaName || comp?.areaInfo?.signguNm || query;
+        const count = comp?.totalCount ?? (comp?.stores?.length || 0);
+        const totalPop = pop?.totalPop || 0;
+
+        let ftcMonthly = bench.benchMonthlyRev;
+        const firstFtc = (ftc?.items || []).find((i) => Number(String(i.avgSales || 0).replace(/,/g, '')) > 0);
+        if (firstFtc) {
+          const n = Number(String(firstFtc.avgSales).replace(/,/g, ''));
+          const annMan = n > 10000000 ? Math.round(n / 10000) : Math.round(n / 10);
+          ftcMonthly = Math.round(annMan / 12);
+        }
+
+        state.sbiz = { area: areaName, count, pop: totalPop, ftcMonthlyRev: ftcMonthly, isB2B: false };
+        document.getElementById('sbizAreaLabel').textContent = areaName;
+        document.getElementById('sbizCompCount').textContent = `${count.toLocaleString()}개`;
+        document.getElementById('sbizPopCount').textContent = totalPop > 0 ? `${totalPop.toLocaleString()}명` : '집계 없음';
+        document.getElementById('sbizFtcRev').textContent = `${ftcMonthly.toLocaleString()}만 원`;
+
+        badge.textContent = '상권레이더 연동 완료';
+        badge.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-800';
+        recalculateAll();
+        showToast(`${areaName} 상권 데이터를 반영했습니다.`);
+      } catch (err) {
+        badge.textContent = '연동 오류 (기본값 사용)';
+        badge.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-rose-100 text-rose-800';
+        showToast(err.message || '상권 조회 중 오류가 발생했습니다.');
+      }
+    }
+
+    document.getElementById('lclsSelect').addEventListener('change', (e) => {
+      const lcls = e.target.value;
+      const bench = INDUSTRY_BENCHMARKS[lcls] || INDUSTRY_BENCHMARKS.I2;
+      document.getElementById('costCogsPct').value = bench.defaultCogs;
+      const q = document.getElementById('regionQueryInput').value.trim() || '강남역';
+      fetchSbizData(q, lcls);
+    });
+
+    document.getElementById('sbizFetchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('regionQueryInput').value.trim();
+      const lcls = document.getElementById('lclsSelect').value;
+      if (q) fetchSbizData(q, lcls);
+    });
+
+    document.getElementById('addDebtRowBtn').addEventListener('click', () => {
+      state.debts.push({ tier: 'tier1', kind: 'credit', balance: 2000, rate: '', repay: 'amort5' });
+      renderDebtRows();
+      recalculateAll();
+    });
+
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      document.getElementById('regionQueryInput').value = '강남역';
+      document.getElementById('vatY1').value = 24000;
+      document.getElementById('vatY2').value = 27500;
+      document.getElementById('vatY3').value = 31200;
+      document.getElementById('vatY4').value = 29700;
+      state.debts = [
+        { tier: 'policy', kind: 'guarantee', balance: 5000, rate: 3.8, repay: 'amort5' },
+        { tier: 'tier1', kind: 'credit', balance: 4000, rate: 6.4, repay: 'amort5' },
+        { tier: 'tier2', kind: 'credit', balance: 4500, rate: 13.8, repay: 'amort3' },
+        { tier: 'card', kind: 'credit', balance: 1500, rate: 16.5, repay: 'amort3' }
+      ];
+      renderDebtRows();
+      fetchSbizData('강남역', 'I2');
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    document.querySelectorAll('.vat-input, .cost-input, #currentMonths, #rxRefinance, #rxSalesBoost, #rxCostCut').forEach((el) => {
+      el.addEventListener('input', recalculateAll);
+      el.addEventListener('change', recalculateAll);
+    });
+
+    initCharts();
+    renderDebtRows();
+    recalculateAll();
+    fetchSbizData('강남역', 'I2');
+  </script>
+</body>
+</html>
