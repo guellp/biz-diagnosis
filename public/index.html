@@ -398,21 +398,21 @@
     };
 
     const INDUSTRY_BENCHMARKS = {
-      I2: { label: '음식(외식/카페)', isB2B: false, defaultCogs: 35, benchMonthlyRev: 1348, policyNote: '소진공 정책자금 · 지역신보 보증' },
-      G2: { label: '소매(편의점/마트/판매)', isB2B: false, defaultCogs: 65, benchMonthlyRev: 3200, policyNote: '소진공 정책자금 · 지역신보 보증' },
-      S2: { label: '수리·개인서비스', isB2B: false, defaultCogs: 25, benchMonthlyRev: 1500, policyNote: '소진공 · 지역신보 운전자금' },
-      P1: { label: '교육(학원/교습)', isB2B: false, defaultCogs: 20, benchMonthlyRev: 1800, policyNote: '소진공 · 신보 서비스업 특례' },
-      Q1: { label: '보건의료', isB2B: false, defaultCogs: 30, benchMonthlyRev: 4500, policyNote: '1금융 전문직 · 신보 시설자금' },
-      R1: { label: '예술·스포츠·여가', isB2B: false, defaultCogs: 25, benchMonthlyRev: 2200, policyNote: '소진공 · 지역신보 · 문체부 관광기금' },
-      I1: { label: '숙박업', isB2B: false, defaultCogs: 22, benchMonthlyRev: 3500, policyNote: '소진공 · 신보 시설자금 · 관광진흥개발기금' },
-      L1: { label: '부동산·임대', isB2B: false, defaultCogs: 15, benchMonthlyRev: 2000, policyNote: '일반 담보여신 · 일부 중개업 소진공 특례' },
-      C:  { label: '제조업(생산·OEM)', isB2B: true, defaultCogs: 62, benchMonthlyRev: 8500, policyNote: '중진공 시설·운전자금 · 기보 · 신보' },
-      F:  { label: '건설업(종합·전문·시공)', isB2B: true, defaultCogs: 72, benchMonthlyRev: 7000, policyNote: '신보 운전자금 · 건설공제조합 · 매출채권팩토링' },
-      H:  { label: '운수·물류·택배', isB2B: true, defaultCogs: 45, benchMonthlyRev: 1200, policyNote: '소진공 운수업 · 지역신보 특례 · 화물차 대환' },
-      G1: { label: '도매·유통·무역', isB2B: true, defaultCogs: 75, benchMonthlyRev: 9000, policyNote: '신보 운전자금 · 무역금융 · 중진공' },
-      J:  { label: 'IT·소프트웨어·이커머스', isB2B: true, defaultCogs: 35, benchMonthlyRev: 4000, policyNote: '기보 기술보증 · 중진공 혁신성장 · 창업지원' },
-      M:  { label: '전문·과학·기술서비스', isB2B: true, defaultCogs: 22, benchMonthlyRev: 3500, policyNote: '기보 · 신보 지식서비스 · 소진공' },
-      A:  { label: '농림어업·축산', isB2B: true, defaultCogs: 55, benchMonthlyRev: 3000, policyNote: '농림수산업자신용보증기금(농신보) · 정책자금' }
+      I2: { label: '음식(외식/카페)', isB2B: false, defaultCogs: 35, benchMonthlyRev: 2285, ntsVatName: '음식업', policyNote: '소진공 정책자금 · 지역신보 보증' },
+      G2: { label: '소매(편의점/마트/판매)', isB2B: false, defaultCogs: 65, benchMonthlyRev: 1956, ntsVatName: '소매업', policyNote: '소진공 정책자금 · 지역신보 보증' },
+      S2: { label: '수리·개인서비스', isB2B: false, defaultCogs: 25, benchMonthlyRev: 1040, ntsVatName: '서비스업', policyNote: '소진공 · 지역신보 운전자금' },
+      P1: { label: '교육(학원/교습)', isB2B: false, defaultCogs: 20, benchMonthlyRev: 1040, ntsVatName: '서비스업', policyNote: '소진공 · 신보 서비스업 특례' },
+      Q1: { label: '보건의료', isB2B: false, defaultCogs: 30, benchMonthlyRev: 1040, ntsVatName: '서비스업', policyNote: '1금융 전문직 · 신보 시설자금' },
+      R1: { label: '예술·스포츠·여가', isB2B: false, defaultCogs: 25, benchMonthlyRev: 1040, ntsVatName: '서비스업', policyNote: '소진공 · 지역신보 · 문체부 관광기금' },
+      I1: { label: '숙박업', isB2B: false, defaultCogs: 22, benchMonthlyRev: 1262, ntsVatName: '숙박업', policyNote: '소진공 · 신보 시설자금 · 관광진흥개발기금' },
+      L1: { label: '부동산·임대', isB2B: false, defaultCogs: 15, benchMonthlyRev: 328, ntsVatName: '부동산임대업', policyNote: '일반 담보여신 · 일부 중개업 소진공 특례' },
+      C:  { label: '제조업(생산·OEM)', isB2B: true, defaultCogs: 62, benchMonthlyRev: 3076, ntsVatName: '제조업', policyNote: '중진공 시설·운전자금 · 기보 · 신보' },
+      F:  { label: '건설업(종합·전문·시공)', isB2B: true, defaultCogs: 72, benchMonthlyRev: 1236, ntsVatName: '건설업', policyNote: '신보 운전자금 · 건설공제조합 · 매출채권팩토링' },
+      H:  { label: '운수·물류·택배', isB2B: true, defaultCogs: 45, benchMonthlyRev: 834, ntsVatName: '운수·창고·통신업', policyNote: '소진공 운수업 · 지역신보 특례 · 화물차 대환' },
+      G1: { label: '도매·유통·무역', isB2B: true, defaultCogs: 75, benchMonthlyRev: 2725, ntsVatName: '도매업', policyNote: '신보 운전자금 · 무역금융 · 중진공' },
+      J:  { label: 'IT·소프트웨어·이커머스', isB2B: true, defaultCogs: 35, benchMonthlyRev: 1040, ntsVatName: '서비스업', policyNote: '기보 기술보증 · 중진공 혁신성장 · 창업지원' },
+      M:  { label: '전문·과학·기술서비스', isB2B: true, defaultCogs: 22, benchMonthlyRev: 938, ntsVatName: '대리·중개·도급업', policyNote: '기보 · 신보 지식서비스 · 소진공' },
+      A:  { label: '농림어업·축산', isB2B: true, defaultCogs: 55, benchMonthlyRev: 551, ntsVatName: '농·임·어업', policyNote: '농림수산업자신용보증기금(농신보) · 정책자금' }
     };
 
     const state = {
@@ -421,6 +421,7 @@
       sclsCd: '',
       ntsIndustry: null,
       ntsList: [],
+      ntsVatSalesMap: {},
       sbiz: { area: '서울 강남구 역삼동', count: 0, pop: 0, ftcMonthlyRev: 1348, isB2B: false },
       debts: [
         { tier: 'policy', kind: 'guarantee', balance: 5000, rate: 3.8, repay: 'amort5' },
@@ -703,11 +704,12 @@
           const areaName = pop?.areaName || query;
           const totalPop = pop?.totalPop || 0;
 
-          state.sbiz = { area: areaName, count: 0, pop: totalPop, ftcMonthlyRev: bench.benchMonthlyRev, isB2B: true };
+          const ntsBench = state.ntsVatSalesMap[bench.ntsVatName]?.monthlyRevMan || bench.benchMonthlyRev;
+          state.sbiz = { area: areaName, count: 0, pop: totalPop, ftcMonthlyRev: ntsBench, isB2B: true };
           document.getElementById('sbizAreaLabel').textContent = `${areaName} · ${bench.label}`;
           document.getElementById('sbizCompCount').textContent = 'B2B (상권 무관)';
           document.getElementById('sbizPopCount').textContent = totalPop > 0 ? `${totalPop.toLocaleString()}명` : '집계 없음';
-          document.getElementById('sbizFtcRev').textContent = `${bench.benchMonthlyRev.toLocaleString()}만 (표준)`;
+          document.getElementById('sbizFtcRev').textContent = `${ntsBench.toLocaleString()}만 (국세청)`;
 
           badge.textContent = `${bench.label} 기준 적용`;
           badge.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-indigo-100 text-indigo-800';
@@ -733,19 +735,21 @@
         const count = comp?.totalCount ?? (comp?.stores?.length || 0);
         const totalPop = pop?.totalPop || 0;
 
-        let ftcMonthly = bench.benchMonthlyRev;
+        let ftcMonthly = state.ntsVatSalesMap[bench.ntsVatName]?.monthlyRevMan || bench.benchMonthlyRev;
+        let revSource = '국세청 실신고';
         const firstFtc = (ftc?.items || []).find((i) => Number(String(i.avgSales || 0).replace(/,/g, '')) > 0);
         if (firstFtc) {
           const n = Number(String(firstFtc.avgSales).replace(/,/g, ''));
           const annMan = n > 10000000 ? Math.round(n / 10000) : Math.round(n / 10);
           ftcMonthly = Math.round(annMan / 12);
+          revSource = '공정위';
         }
 
         state.sbiz = { area: areaName, count, pop: totalPop, ftcMonthlyRev: ftcMonthly, isB2B: false };
         document.getElementById('sbizAreaLabel').textContent = areaName;
         document.getElementById('sbizCompCount').textContent = `${count.toLocaleString()}개`;
         document.getElementById('sbizPopCount').textContent = totalPop > 0 ? `${totalPop.toLocaleString()}명` : '집계 없음';
-        document.getElementById('sbizFtcRev').textContent = `${ftcMonthly.toLocaleString()}만 원`;
+        document.getElementById('sbizFtcRev').textContent = `${ftcMonthly.toLocaleString()}만 (${revSource})`;
 
         badge.textContent = '상권레이더 연동 완료';
         badge.className = 'px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-800';
@@ -826,10 +830,17 @@
     async function loadNtsRates() {
       const badge = document.getElementById('ntsCountBadge');
       try {
-        const res = await fetch('/data/nts_expense_rates.json');
-        const data = await res.json();
+        const [rateRes, vatRes] = await Promise.all([
+          fetch('/data/nts_expense_rates.json'),
+          fetch('/data/nts_vat_sales_by_industry.json').catch(() => null)
+        ]);
+        const data = await rateRes.json();
         state.ntsList = data.items || [];
-        badge.textContent = `${state.ntsList.length.toLocaleString()}개 업종 로드 완료 (2025년 귀속 고시)`;
+        if (vatRes && vatRes.ok) {
+          const vatData = await vatRes.json();
+          (vatData.items || []).forEach(v => { state.ntsVatSalesMap[v.name] = v; });
+        }
+        badge.textContent = `${state.ntsList.length.toLocaleString()}개 업종 · 국세청 매출/경비율 로드 완료`;
       } catch {
         badge.textContent = '국세청 데이터 로드 실패';
       }
