@@ -347,6 +347,7 @@
             </label>
           </div>
           <p id="rxResultText" class="text-xs font-bold text-emerald-900 bg-white/80 rounded-xl p-2.5 border border-emerald-200/60"></p>
+          <p id="rxCoreFundsText" class="text-[11px] text-slate-700 bg-white/70 rounded-xl p-2 border border-emerald-100 leading-relaxed"></p>
         </div>
       </div>
 
@@ -672,6 +673,18 @@
 
       document.getElementById('rxResultText').textContent =
         `처방 적용 시 월 현금흐름: ${netCash.toLocaleString()}만 → ${afterNetCash >= 0 ? '+' : ''}${afterNetCash.toLocaleString()}만 원 (매달 +${improveMonthly.toLocaleString()}만 원 / 연 +${(improveMonthly * 12).toLocaleString()}만 원 개선)`;
+
+      const coreRecs = [];
+      if (highShare >= 20) coreRecs.push('소상공인 대환대출(연 4.5% 고정·최대 5천)');
+      if (bench.isB2B) coreRecs.push('신보·기보 기금보증(1~10억)');
+      else coreRecs.push('지역신보 재단보증(이차보전 연계)');
+      coreRecs.push('일반경영안정자금(최대 7천)');
+      if (growthPct < 0) coreRecs.push('일시적경영애로자금(최대 1억)');
+      if (highShare >= 40) coreRecs.push('신용취약·재도전 자금(해당 시)');
+      const coreFundsEl = document.getElementById('rxCoreFundsText');
+      if (coreFundsEl) {
+        coreFundsEl.innerHTML = `<strong>🏦 주력 매칭 정책자금:</strong> ${coreRecs.join(' · ')}`;
+      }
 
       // Red Flags & 진단 헤드라인
       const flags = [];
