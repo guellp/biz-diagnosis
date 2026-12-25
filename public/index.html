@@ -133,18 +133,55 @@
           <form id="sbizFetchForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2 no-print">
             <input id="regionQueryInput" type="text" value="강남역" placeholder="예: 강남역, 성수동, 부산 서면" class="sm:col-span-5 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             <select id="lclsSelect" class="sm:col-span-4 px-2.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="I2" selected>🍽️ 음식 (외식/카페)</option>
-              <option value="G2">🛍️ 소매 (편의점/마트)</option>
-              <option value="S2">✂️ 수리·개인서비스</option>
-              <option value="P1">📚 교육</option>
-              <option value="Q1">🏥 보건의료</option>
-              <option value="C">🏭 제조업 (생산·OEM·가공)</option>
-              <option value="F">🏗️ 건설업 (종합·전문·인테리어)</option>
+              <optgroup label="── 점포·상권형 (상권레이더 실시간) ──">
+                <option value="I2" selected>🍽️ 음식 (외식/카페)</option>
+                <option value="G2">🛍️ 소매 (편의점/마트/판매)</option>
+                <option value="S2">✂️ 수리·개인서비스 (미용/세탁)</option>
+                <option value="P1">📚 교육 (학원/교습소)</option>
+                <option value="Q1">🏥 보건의료 (병의원/약국)</option>
+                <option value="R1">⚽ 예술·스포츠·여가</option>
+                <option value="I1">🏨 숙박 (호텔/모텔/펜션)</option>
+                <option value="L1">🏢 부동산·임대</option>
+              </optgroup>
+              <optgroup label="── 비점포·B2B·특수업종 (표준/국세청 기준) ──">
+                <option value="C">🏭 제조업 (생산·OEM·가공)</option>
+                <option value="F">🏗️ 건설업 (종합·전문·인테리어)</option>
+                <option value="H">🚚 운수·물류·택배 (화물/지입)</option>
+                <option value="G1">📦 도매·유통·무역</option>
+                <option value="J">💻 IT·소프트웨어·온라인커머스</option>
+                <option value="M">📐 전문·과학·기술서비스 (디자인/컨설팅)</option>
+                <option value="A">🌾 농림어업·축산</option>
+              </optgroup>
             </select>
             <button type="submit" class="sm:col-span-3 px-3 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition whitespace-nowrap">
               📡 상권 불러오기
             </button>
           </form>
+
+          <!-- 세부 업종 (중/소분류) API 연동 -->
+          <div id="subUpjongRow" class="grid grid-cols-1 sm:grid-cols-2 gap-2 no-print">
+            <select id="mclsSelect" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">중분류 전체 (상권API)</option>
+            </select>
+            <select id="sclsSelect" class="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">세부 업종 전체 (상권API)</option>
+            </select>
+          </div>
+
+          <!-- 국세청 1,541개 전 업종 & 단순/기준경비율 검색 -->
+          <div class="relative bg-indigo-50/50 border border-indigo-200/70 rounded-2xl p-2.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[11px] font-extrabold text-indigo-800">🏛️ 국세청 전 업종(1,541개) · 단순/기준경비율 매칭</span>
+              <span id="ntsCountBadge" class="text-[10px] text-indigo-600 font-semibold">데이터 로딩 중...</span>
+            </div>
+            <div class="relative no-print">
+              <input id="ntsSearchInput" type="text" placeholder="업종명 또는 6자리 코드 검색 (예: 택배, 카페, 인테리어, 소프트웨어, 525101)" class="w-full px-3 py-1.5 text-xs bg-white border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" autocomplete="off" />
+              <div id="ntsDropdown" class="hidden absolute left-0 right-0 top-full mt-1 max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg z-30 divide-y divide-slate-100 text-xs"></div>
+            </div>
+            <div id="ntsSelectedBox" class="text-[11px] text-slate-600 flex items-center justify-between gap-2 flex-wrap">
+              <span>선택된 국세청 업종: <strong class="text-slate-900">미선택 (위에서 검색해 선택하세요)</strong></span>
+            </div>
+          </div>
 
           <div class="grid grid-cols-3 gap-2 text-xs">
             <div class="bg-slate-50 rounded-2xl p-2.5">
@@ -362,16 +399,28 @@
 
     const INDUSTRY_BENCHMARKS = {
       I2: { label: '음식(외식/카페)', isB2B: false, defaultCogs: 35, benchMonthlyRev: 1348, policyNote: '소진공 정책자금 · 지역신보 보증' },
-      G2: { label: '소매(편의점/마트)', isB2B: false, defaultCogs: 65, benchMonthlyRev: 3200, policyNote: '소진공 정책자금 · 지역신보 보증' },
+      G2: { label: '소매(편의점/마트/판매)', isB2B: false, defaultCogs: 65, benchMonthlyRev: 3200, policyNote: '소진공 정책자금 · 지역신보 보증' },
       S2: { label: '수리·개인서비스', isB2B: false, defaultCogs: 25, benchMonthlyRev: 1500, policyNote: '소진공 · 지역신보 운전자금' },
-      P1: { label: '교육', isB2B: false, defaultCogs: 20, benchMonthlyRev: 1800, policyNote: '소진공 · 신보 서비스업 특례' },
+      P1: { label: '교육(학원/교습)', isB2B: false, defaultCogs: 20, benchMonthlyRev: 1800, policyNote: '소진공 · 신보 서비스업 특례' },
       Q1: { label: '보건의료', isB2B: false, defaultCogs: 30, benchMonthlyRev: 4500, policyNote: '1금융 전문직 · 신보 시설자금' },
+      R1: { label: '예술·스포츠·여가', isB2B: false, defaultCogs: 25, benchMonthlyRev: 2200, policyNote: '소진공 · 지역신보 · 문체부 관광기금' },
+      I1: { label: '숙박업', isB2B: false, defaultCogs: 22, benchMonthlyRev: 3500, policyNote: '소진공 · 신보 시설자금 · 관광진흥개발기금' },
+      L1: { label: '부동산·임대', isB2B: false, defaultCogs: 15, benchMonthlyRev: 2000, policyNote: '일반 담보여신 · 일부 중개업 소진공 특례' },
       C:  { label: '제조업(생산·OEM)', isB2B: true, defaultCogs: 62, benchMonthlyRev: 8500, policyNote: '중진공 시설·운전자금 · 기보 · 신보' },
-      F:  { label: '건설업(종합·전문·시공)', isB2B: true, defaultCogs: 72, benchMonthlyRev: 7000, policyNote: '신보 운전자금 · 건설공제조합 · 매출채권팩토링' }
+      F:  { label: '건설업(종합·전문·시공)', isB2B: true, defaultCogs: 72, benchMonthlyRev: 7000, policyNote: '신보 운전자금 · 건설공제조합 · 매출채권팩토링' },
+      H:  { label: '운수·물류·택배', isB2B: true, defaultCogs: 45, benchMonthlyRev: 1200, policyNote: '소진공 운수업 · 지역신보 특례 · 화물차 대환' },
+      G1: { label: '도매·유통·무역', isB2B: true, defaultCogs: 75, benchMonthlyRev: 9000, policyNote: '신보 운전자금 · 무역금융 · 중진공' },
+      J:  { label: 'IT·소프트웨어·이커머스', isB2B: true, defaultCogs: 35, benchMonthlyRev: 4000, policyNote: '기보 기술보증 · 중진공 혁신성장 · 창업지원' },
+      M:  { label: '전문·과학·기술서비스', isB2B: true, defaultCogs: 22, benchMonthlyRev: 3500, policyNote: '기보 · 신보 지식서비스 · 소진공' },
+      A:  { label: '농림어업·축산', isB2B: true, defaultCogs: 55, benchMonthlyRev: 3000, policyNote: '농림수산업자신용보증기금(농신보) · 정책자금' }
     };
 
     const state = {
       lclsCd: 'I2',
+      mclsCd: '',
+      sclsCd: '',
+      ntsIndustry: null,
+      ntsList: [],
       sbiz: { area: '서울 강남구 역삼동', count: 0, pop: 0, ftcMonthlyRev: 1348, isB2B: false },
       debts: [
         { tier: 'policy', kind: 'guarantee', balance: 5000, rate: 3.8, repay: 'amort5' },
@@ -594,6 +643,12 @@
       if (growthPct < 0) flags.push(`매출 역성장(${growthPct}%): ${bench.isB2B ? '수주·거래처 이탈 여부 및 단가 하락' : '상권 내 경쟁 심화 또는 객단가 하락'}을 점검하세요.`);
       if (state.lclsCd === 'C') flags.push(`제조업 핵심 체크: 부가세 과세표준 외에 원재료·재공품 재고와 설비투자 감가상각 반영이 필요하며, 추천 조달처는 [${bench.policyNote}]입니다.`);
       if (state.lclsCd === 'F') flags.push(`건설업 핵심 체크: 기성금 미수(외상매출) 시차로 흑자 도산 위험이 커 단기 현금버퍼 점검이 필수이며, 추천 조달처는 [${bench.policyNote}]입니다.`);
+      if (state.ntsIndustry) {
+        const nts = state.ntsIndustry;
+        const ntsMargin = nts.simpleRate != null ? (100 - nts.simpleRate).toFixed(1) : '-';
+        const actualExpensePct = myMonthlySales > 0 ? Math.round(((myMonthlySales - opProfit) / myMonthlySales) * 100) : 0;
+        flags.push(`국세청 기준 [${nts.code} ${nts.fullName}]: 단순경비율 ${nts.simpleRate ?? '-'}%(추정 소득률 ${ntsMargin}%) · 기준경비율 ${nts.standardRate ?? '-'}% 대비 현재 입력 총경비율은 ${actualExpensePct}%입니다.`);
+      }
       if (flags.length === 0) flags.push(`현재 매출 성장세, 부채 비율, 실질 현금흐름이 전반적으로 양호합니다. (추천 여신: ${bench.policyNote})`);
 
       document.getElementById('redFlagList').innerHTML = flags.map((f) => `<li>${f}</li>`).join('');
@@ -610,8 +665,9 @@
         statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800';
       }
 
+      const ntsLabel = state.ntsIndustry ? ` · ${state.ntsIndustry.name}(${state.ntsIndustry.code})` : '';
       document.getElementById('diagHeadline').textContent =
-        `[${state.sbiz.area}] 연환산 매출 ${y4Annual.toLocaleString()}만 원, 기대출 ${totalDebt.toLocaleString()}만 원(평균 연 ${avgRate.toFixed(2)}%) 기준, 실질 월 현금흐름은 ${netCash >= 0 ? '+' : ''}${netCash.toLocaleString()}만 원입니다.`;
+        `[${state.sbiz.area}${ntsLabel}] 연환산 매출 ${y4Annual.toLocaleString()}만 원, 기대출 ${totalDebt.toLocaleString()}만 원(평균 연 ${avgRate.toFixed(2)}%) 기준, 실질 월 현금흐름은 ${netCash >= 0 ? '+' : ''}${netCash.toLocaleString()}만 원입니다.`;
 
       // 차트 업데이트
       const ftcAnnual = ftcMon * 12;
@@ -660,8 +716,12 @@
           return;
         }
 
+        let compUrl = `/api/competitors?lat=${lat}&lng=${lng}&radius=500&inds_lcls_cd=${encodeURIComponent(lclsCd)}`;
+        if (state.mclsCd) compUrl += `&inds_mcls_cd=${encodeURIComponent(state.mclsCd)}`;
+        if (state.sclsCd) compUrl += `&inds_scls_cd=${encodeURIComponent(state.sclsCd)}`;
+
         const [compRes, popRes, ftcRes] = await Promise.all([
-          fetch(`/api/competitors?lat=${lat}&lng=${lng}&radius=500&inds_lcls_cd=${encodeURIComponent(lclsCd)}`),
+          fetch(compUrl),
           fetch(`/api/population?action=population&lat=${lat}&lng=${lng}`),
           fetch(`/api/ftc?action=ftc_sales&inds_lcls_cd=${encodeURIComponent(lclsCd)}&region=${encodeURIComponent(query.slice(0, 2) === '부산' ? '부산' : '서울')}`)
         ]);
@@ -698,12 +758,162 @@
       }
     }
 
+    async function loadMiddleUpjong(lclsCd) {
+      const mSel = document.getElementById('mclsSelect');
+      const sSel = document.getElementById('sclsSelect');
+      const bench = INDUSTRY_BENCHMARKS[lclsCd];
+      state.mclsCd = '';
+      state.sclsCd = '';
+      sSel.innerHTML = '<option value="">세부 업종 전체 (상권API)</option>';
+
+      if (!bench || bench.isB2B) {
+        mSel.innerHTML = '<option value="">B2B/비점포 (상권분류 해당없음)</option>';
+        mSel.disabled = true;
+        sSel.disabled = true;
+        return;
+      }
+
+      mSel.disabled = false;
+      sSel.disabled = false;
+      mSel.innerHTML = '<option value="">중분류 불러오는 중...</option>';
+      try {
+        const res = await fetch(`/api/data?action=middle&inds_lcls_cd=${encodeURIComponent(lclsCd)}`);
+        const list = await res.json();
+        mSel.innerHTML = '<option value="">중분류 전체 (상권API)</option>' +
+          (Array.isArray(list) ? list.map(i => `<option value="${i.code}">${i.name}</option>`).join('') : '');
+      } catch {
+        mSel.innerHTML = '<option value="">중분류 전체 (상권API)</option>';
+      }
+    }
+
+    async function loadSmallUpjong(lclsCd, mclsCd) {
+      const sSel = document.getElementById('sclsSelect');
+      state.sclsCd = '';
+      if (!mclsCd) {
+        sSel.innerHTML = '<option value="">세부 업종 전체 (상권API)</option>';
+        return;
+      }
+      sSel.innerHTML = '<option value="">세부 업종 불러오는 중...</option>';
+      try {
+        const res = await fetch(`/api/data?action=small&inds_lcls_cd=${encodeURIComponent(lclsCd)}&inds_mcls_cd=${encodeURIComponent(mclsCd)}`);
+        const list = await res.json();
+        sSel.innerHTML = '<option value="">세부 업종 전체 (상권API)</option>' +
+          (Array.isArray(list) ? list.map(i => `<option value="${i.code}">${i.name}</option>`).join('') : '');
+      } catch {
+        sSel.innerHTML = '<option value="">세부 업종 전체 (상권API)</option>';
+      }
+    }
+
+    function mapNtsCategoryToLcls(cat) {
+      if (!cat) return null;
+      if (cat.includes('음식')) return 'I2';
+      if (cat.includes('소매')) return 'G2';
+      if (cat.includes('도매')) return 'G1';
+      if (cat.includes('숙박')) return 'I1';
+      if (cat.includes('부동산')) return 'L1';
+      if (cat.includes('보건')) return 'Q1';
+      if (cat.includes('교육')) return 'P1';
+      if (cat.includes('제조')) return 'C';
+      if (cat.includes('건설')) return 'F';
+      if (cat.includes('운수')) return 'H';
+      if (cat.includes('정보') || cat.includes('통신')) return 'J';
+      if (cat.includes('전문') || cat.includes('과학') || cat.includes('기술')) return 'M';
+      if (cat.includes('농업') || cat.includes('축산') || cat.includes('임업') || cat.includes('어업')) return 'A';
+      if (cat.includes('오락') || cat.includes('스포츠') || cat.includes('예술')) return 'R1';
+      return 'S2';
+    }
+
+    async function loadNtsRates() {
+      const badge = document.getElementById('ntsCountBadge');
+      try {
+        const res = await fetch('/data/nts_expense_rates.json');
+        const data = await res.json();
+        state.ntsList = data.items || [];
+        badge.textContent = `${state.ntsList.length.toLocaleString()}개 업종 로드 완료 (2025년 귀속 고시)`;
+      } catch {
+        badge.textContent = '국세청 데이터 로드 실패';
+      }
+    }
+
+    function selectNtsIndustry(item) {
+      state.ntsIndustry = item;
+      document.getElementById('ntsSearchInput').value = `[${item.code}] ${item.fullName}`;
+      document.getElementById('ntsDropdown').classList.add('hidden');
+      document.getElementById('ntsSelectedBox').innerHTML =
+        `<span>선택: <strong class="text-indigo-900">[${item.code}] ${item.fullName}</strong></span>` +
+        `<span class="font-bold text-emerald-700">단순경비율 ${item.simpleRate ?? '-'}% · 기준경비율 ${item.standardRate ?? '-'}%</span>`;
+
+      // 단순경비율을 참고하여 고정비 제외 추정 원가율 반영 (단순경비율의 약 55% 수준을 변동원가율로 1차 세팅, 15~85% 클램프)
+      if (item.simpleRate != null && item.simpleRate > 0) {
+        const estCogs = Math.min(85, Math.max(15, Math.round(item.simpleRate * 0.55)));
+        document.getElementById('costCogsPct').value = estCogs;
+      }
+
+      const mappedLcls = mapNtsCategoryToLcls(item.category);
+      recalculateAll();
+      if (mappedLcls && mappedLcls !== document.getElementById('lclsSelect').value) {
+        document.getElementById('lclsSelect').value = mappedLcls;
+        loadMiddleUpjong(mappedLcls);
+        const q = document.getElementById('regionQueryInput').value.trim() || '강남역';
+        fetchSbizData(q, mappedLcls);
+      }
+      showToast(`국세청 업종 [${item.name}] · 단순경비율 ${item.simpleRate}%가 반영되었습니다.`);
+    }
+
+    document.getElementById('ntsSearchInput').addEventListener('input', (e) => {
+      const kw = e.target.value.trim().toLowerCase();
+      const dd = document.getElementById('ntsDropdown');
+      if (!kw || state.ntsList.length === 0) {
+        dd.classList.add('hidden');
+        return;
+      }
+      const matches = state.ntsList.filter(i =>
+        i.code.includes(kw) || i.fullName.toLowerCase().includes(kw)
+      ).slice(0, 30);
+
+      if (matches.length === 0) {
+        dd.innerHTML = '<div class="px-3 py-2 text-slate-400">일치하는 국세청 업종이 없습니다.</div>';
+      } else {
+        dd.innerHTML = matches.map((m, idx) => `
+          <button type="button" data-nts-idx="${idx}" class="w-full text-left px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2">
+            <span><strong class="text-indigo-700">${m.code}</strong> ${m.fullName}</span>
+            <span class="text-[11px] text-slate-500 whitespace-nowrap">단순 ${m.simpleRate ?? '-'}% / 기준 ${m.standardRate ?? '-'}%</span>
+          </button>
+        `).join('');
+        dd.querySelectorAll('button[data-nts-idx]').forEach((btn, idx) => {
+          btn.addEventListener('click', () => selectNtsIndustry(matches[idx]));
+        });
+      }
+      dd.classList.remove('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#ntsSearchInput') && !e.target.closest('#ntsDropdown')) {
+        document.getElementById('ntsDropdown').classList.add('hidden');
+      }
+    });
+
     document.getElementById('lclsSelect').addEventListener('change', (e) => {
       const lcls = e.target.value;
       const bench = INDUSTRY_BENCHMARKS[lcls] || INDUSTRY_BENCHMARKS.I2;
       document.getElementById('costCogsPct').value = bench.defaultCogs;
+      loadMiddleUpjong(lcls);
       const q = document.getElementById('regionQueryInput').value.trim() || '강남역';
       fetchSbizData(q, lcls);
+    });
+
+    document.getElementById('mclsSelect').addEventListener('change', (e) => {
+      const mcls = e.target.value;
+      state.mclsCd = mcls;
+      loadSmallUpjong(document.getElementById('lclsSelect').value, mcls);
+      const q = document.getElementById('regionQueryInput').value.trim() || '강남역';
+      fetchSbizData(q, document.getElementById('lclsSelect').value);
+    });
+
+    document.getElementById('sclsSelect').addEventListener('change', (e) => {
+      state.sclsCd = e.target.value;
+      const q = document.getElementById('regionQueryInput').value.trim() || '강남역';
+      fetchSbizData(q, document.getElementById('lclsSelect').value);
     });
 
     document.getElementById('sbizFetchForm').addEventListener('submit', (e) => {
@@ -745,6 +955,8 @@
     initCharts();
     renderDebtRows();
     recalculateAll();
+    loadNtsRates();
+    loadMiddleUpjong('I2');
     fetchSbizData('강남역', 'I2');
   </script>
 </body>
